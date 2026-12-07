@@ -120,7 +120,7 @@ export type CustomGamepadConfig =
 export type CustomKeyboardConfig = Omit<KeyboardConfig, "custom"> & Required<Pick<KeyboardConfig, "custom">>;
 
 /** Union type of all supported configurations (gamepad and keyboard) */
-export type InterfaceConfig = PadConfig | KeyboardConfig;
+export type InterfaceConfig = (PadConfig | KeyboardConfig) & { proconDefaultsMigrated?: true | undefined };
 /** The name of a keyboard key */
 export type KeyboardKeyName = keyof KeyboardMapping;
 /** The name of either a keyboard key or a gamepad input button */

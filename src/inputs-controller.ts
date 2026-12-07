@@ -9,7 +9,7 @@ import { CFG_KEYBOARD_QWERTY } from "#inputs/cfg-keyboard-qwerty";
 import { assign, getButtonWithKeycode, getIconForLatestInput, swap } from "#inputs/config-handler";
 import { PAD_DUALSHOCK } from "#inputs/pad-dualshock";
 import { PAD_GENERIC } from "#inputs/pad-generic";
-import { PAD_PROCON } from "#inputs/pad-procon";
+import { isPreviousProconDefault, PAD_PROCON, PAD_PROCON_STANDARD } from "#inputs/pad-procon";
 import { PAD_UNLICENSED_SNES } from "#inputs/pad-unlicensed-snes";
 import { PAD_XBOX360 } from "#inputs/pad-xbox360";
 import type { SettingsUpdateEventArgs } from "#types/event-bus-types";
@@ -290,14 +290,24 @@ export class InputsController {
    * and ensures these configurations are saved.
    */
   private setupGamepads(): void {
-    const allGamepads = this.getGamepadsName();
-    for (const gamepad of allGamepads) {
-      const gamepadID = gamepad.toLowerCase();
+    for (const gamepad of this.gamepads) {
+      if (this.disconnectedGamepads.includes(gamepad.id)) {
+        continue;
+      }
+      const gamepadID = gamepad.id.toLowerCase();
       if (!this.selectedDevice[Device.GAMEPAD]) {
         this.setChosenGamepad(gamepadID);
       }
-      const config = deepCopy(this.getConfig(gamepadID)) as InterfaceConfig;
-      config.custom = this.configs[gamepadID]?.custom || { ...config.default };
+      const config = deepCopy(this.getConfig(gamepadID, gamepad.pad.mapping === "standard")) as InterfaceConfig;
+      const previousConfig = this.configs[gamepadID];
+      let custom = previousConfig?.custom;
+      if (config.padType === PAD_PROCON.padType) {
+        if (custom && !previousConfig?.proconDefaultsMigrated && isPreviousProconDefault(custom)) {
+          custom = undefined;
+        }
+        config.proconDefaultsMigrated = true;
+      }
+      config.custom = custom ?? { ...config.default };
       this.configs[gamepadID] = config;
       globalScene.gameData?.saveMappingConfigs(gamepadID, this.configs[gamepadID]);
     }
@@ -482,9 +492,10 @@ export class InputsController {
    * If no specific configuration matches, it defaults to a generic gamepad configuration.
    *
    * @param id The identifier string of the gamepad.
+   * @param usesStandardMapping Whether the browser maps the device to the standard gamepad layout.
    * @returns InterfaceConfig The configuration object corresponding to the identified gamepad type.
    */
-  getConfig(id: string): InterfaceConfig {
+  getConfig(id: string, usesStandardMapping = false): InterfaceConfig {
     id = id.toLowerCase();
 
     if (id.includes("081f") && id.includes("e401")) {
@@ -497,7 +508,7 @@ export class InputsController {
       return PAD_DUALSHOCK as InterfaceConfig;
     }
     if (id.includes("057e") && id.includes("2009")) {
-      return PAD_PROCON as InterfaceConfig;
+      return (usesStandardMapping ? PAD_PROCON_STANDARD : PAD_PROCON) as InterfaceConfig;
     }
 
     return PAD_GENERIC as InterfaceConfig;
@@ -600,6 +611,7 @@ export class InputsController {
       }
     }
     this.configs[selectedDevice].custom = mappingConfigs.custom;
+    this.configs[selectedDevice].proconDefaultsMigrated = mappingConfigs.proconDefaultsMigrated;
   }
 
   /**

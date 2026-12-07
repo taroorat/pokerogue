@@ -2,6 +2,13 @@ import { Button } from "#enums/buttons";
 import { SettingGamepad } from "#system/settings-gamepad";
 import type { PadConfig, ProconButtons } from "#types/inputs";
 
+type StandardProconButtons = Omit<ProconButtons, "RC_S" | "RC_E" | "RC_W" | "RC_N"> & {
+  RC_S: 0;
+  RC_E: 1;
+  RC_W: 2;
+  RC_N: 3;
+};
+
 /**
  * Nintendo Pro Controller mapping
  */
@@ -68,8 +75,8 @@ export const PAD_PROCON: PadConfig<ProconButtons> = {
     LC_S: SettingGamepad.BUTTON_DOWN,
     LC_W: SettingGamepad.BUTTON_LEFT,
     LC_E: SettingGamepad.BUTTON_RIGHT,
-    RC_S: SettingGamepad.BUTTON_ACTION,
-    RC_E: SettingGamepad.BUTTON_CANCEL,
+    RC_S: SettingGamepad.BUTTON_CANCEL,
+    RC_E: SettingGamepad.BUTTON_ACTION,
     RC_W: SettingGamepad.BUTTON_CYCLE_NATURE,
     RC_N: SettingGamepad.BUTTON_CYCLE_TERA,
     START: SettingGamepad.BUTTON_MENU,
@@ -83,3 +90,26 @@ export const PAD_PROCON: PadConfig<ProconButtons> = {
     MENU: -1, // Home button unbound by default
   },
 };
+
+export const PAD_PROCON_STANDARD: PadConfig<StandardProconButtons> = {
+  ...PAD_PROCON,
+  deviceMapping: {
+    ...PAD_PROCON.deviceMapping,
+    RC_S: 0,
+    RC_E: 1,
+    RC_W: 2,
+    RC_N: 3,
+  },
+};
+
+/** Detects a saved copy of the previous defaults without changing custom bindings. */
+export function isPreviousProconDefault(mapping: Record<string, unknown>): boolean {
+  const previous = Object.entries({
+    ...PAD_PROCON.default,
+    RC_S: SettingGamepad.BUTTON_ACTION,
+    RC_E: SettingGamepad.BUTTON_CANCEL,
+  });
+  return (
+    Object.keys(mapping).length === previous.length && previous.every(([key, binding]) => mapping[key] === binding)
+  );
+}

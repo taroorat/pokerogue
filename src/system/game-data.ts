@@ -633,6 +633,7 @@ export class GameData {
       mappingConfigs[key] = {};
     }
     mappingConfigs[key].custom = config.custom;
+    mappingConfigs[key].proconDefaultsMigrated = config.proconDefaultsMigrated;
 
     localStorage.setItem(getDataTypeKey(GameDataType.MAPPING_CONFIG), JSON.stringify(mappingConfigs));
   }
